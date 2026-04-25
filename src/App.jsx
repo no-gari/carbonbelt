@@ -1,21 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import './App.css';
 
-/* ── Status Bar (iOS-style) ── */
-function StatusBar({ light = false }) {
-  const c = light ? '#111' : '#fff';
-  return (
-    <div className="sb">
-      <span className="sb-time" style={{ color: c }}>9:41</span>
-      <div className="sb-icons">
-        <svg width="16" height="12" viewBox="0 0 16 12" fill={c}><path d="M1 7h2v4H1zM5 5h2v6H5zM9 3h2v8H9zM13 1h2v10h-2z" opacity=".9" /></svg>
-        <svg width="15" height="11" viewBox="0 0 15 11" fill={c}><path d="M7.5 3.6a5.2 5.2 0 0 1 3.6 1.4l1-1.1A6.8 6.8 0 0 0 7.5 2a6.8 6.8 0 0 0-4.6 1.9l1 1.1A5.2 5.2 0 0 1 7.5 3.6zM7.5 6.4a3 3 0 0 1 2 .8l1-1.1a4.4 4.4 0 0 0-6 0l1 1.1a3 3 0 0 1 2-.8z" opacity=".9" /><circle cx="7.5" cy="9" r="1.2" /></svg>
-        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0" y="1" width="22" height="10" rx="2" stroke={c} strokeWidth="1" /><rect x="2" y="3" width="15" height="6" rx="1" fill={c} /><path d="M23 4.5v3a1.5 1.5 0 000-3z" fill={c} opacity=".4" /></svg>
-      </div>
-    </div>
-  );
-}
-
 /* ── Phone Shell ── */
 function Phone({ children, className = '' }) {
   return (
@@ -29,238 +14,205 @@ function Phone({ children, className = '' }) {
   );
 }
 
-/* ══ SCREEN 1: Carbon Dashboard ══ */
+/* ══ SCREEN: Real Carbonbelt Dashboard (faithful to mini app) ══ */
+const SCR_BG = '#f9fafb';
+const TXT_900 = '#111827';
+const TXT_700 = '#374151';
+const TXT_500 = '#6b7280';
+const TXT_400 = '#9ca3af';
+const EMERALD_500 = '#10b981';
+const EMERALD_600 = '#059669';
+const EMERALD_700 = '#047857';
+const EMERALD_200 = '#a7f3d0';
+const EMERALD_300 = '#6ee7b7';
+const SKY_600 = '#0284c7';
+
+const cardStyle = {
+  background: '#fff',
+  borderRadius: 16,
+  padding: 12,
+  border: '1px solid #f3f4f6',
+  boxShadow: '0 1px 2px rgba(0,0,0,.04)',
+};
+
+const pillStyle = {
+  ...cardStyle,
+  textAlign: 'center',
+  padding: 10,
+};
+
+function Pill({ label, value, color }) {
+  return (
+    <div style={pillStyle}>
+      <p style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: TXT_400, margin: 0 }}>
+        {label}
+      </p>
+      <p style={{ fontSize: 15, fontWeight: 800, color, margin: '4px 0 0', fontVariantNumeric: 'tabular-nums' }}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function ProviderRow({ kind, name, count, g, pct }) {
+  const isLocal = kind === 'local';
+  return (
+    <li style={{ marginBottom: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10, marginBottom: 5 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <span
+            style={{
+              fontSize: 7,
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              padding: '2px 5px',
+              borderRadius: 3,
+              background: isLocal ? '#d1fae5' : '#f3f4f6',
+              color: isLocal ? EMERALD_700 : '#4b5563',
+            }}
+          >
+            {isLocal ? 'Local' : 'Cloud'}
+          </span>
+          <span style={{ fontWeight: 600, color: TXT_900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+          <span style={{ color: TXT_400 }}>· {count}</span>
+        </span>
+        <span style={{ color: TXT_700, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{g}</span>
+      </div>
+      <div style={{ height: 5, background: '#f3f4f6', borderRadius: 99, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${pct}%`, background: isLocal ? EMERALD_500 : '#9ca3af' }} />
+      </div>
+    </li>
+  );
+}
+
+function TrendBars() {
+  // 14-day stacked bars (cloud gray, local emerald). Demo data.
+  const days = [
+    [3.1, 0.4], [2.6, 0.6], [4.2, 0.3], [3.8, 1.2], [2.1, 0.9], [1.4, 1.6], [2.8, 2.1],
+    [3.6, 2.4], [4.1, 1.8], [2.9, 2.6], [3.4, 3.1], [4.7, 2.0], [3.0, 3.4], [2.2, 4.1],
+  ];
+  const max = Math.max(...days.map(([c, l]) => c + l));
+  const H = 64;
+  const barW = 8;
+  const gap = 4;
+  const totalW = days.length * (barW + gap);
+  return (
+    <svg viewBox={`0 0 ${totalW} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: H, display: 'block' }}>
+      {days.map(([c, l], i) => {
+        const total = c + l;
+        const totalH = (total / max) * H;
+        const localH = (l / max) * H;
+        const cloudH = totalH - localH;
+        const x = i * (barW + gap) + 1;
+        return (
+          <g key={i}>
+            {cloudH > 0 && <rect x={x} y={H - totalH} width={barW} height={cloudH} fill="#9ca3af" rx={1.2} />}
+            {localH > 0 && <rect x={x} y={H - localH} width={barW} height={localH} fill={EMERALD_500} rx={1.2} />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function HeroSpark() {
+  const v = [2.1, 3.4, 2.8, 4.6, 3.2, 5.1, 4.32];
+  const w = 60, h = 38;
+  const max = Math.max(...v);
+  const step = w / (v.length - 1);
+  const points = v.map((y, i) => `${(i * step).toFixed(1)},${(h - (y / max) * h).toFixed(1)}`).join(' ');
+  const last = v.length - 1;
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ flexShrink: 0, opacity: 0.95 }}>
+      <polyline points={points} fill="none" stroke={EMERALD_300} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={(last * step).toFixed(1)} cy={(h - (v[last] / max) * h).toFixed(1)} r={2} fill={EMERALD_200} />
+    </svg>
+  );
+}
+
 function ScreenDashboard() {
   return (
-    <div className="scr scr--light">
-      <StatusBar light />
-      <div className="scr-nav scr-nav--light">
-        <span className="scr-nav-title" style={{ color: '#111' }}>My Carbon Budget</span>
-        <div className="scr-nav-avatar" style={{ overflow: 'hidden', padding: 0, background: '#10B981' }}>
-          <span style={{ color: '#fff', fontSize: '.6rem', fontWeight: 800 }}>AI</span>
+    <div style={{ background: SCR_BG, height: 540, overflow: 'hidden', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', color: TXT_900, position: 'relative' }}>
+      {/* status bar (iOS) */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px 0', height: 24 }}>
+        <span style={{ fontSize: 11, fontWeight: 600 }}>9:41</span>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <svg width="14" height="10" viewBox="0 0 16 12" fill={TXT_900}><path d="M1 7h2v4H1zM5 5h2v6H5zM9 3h2v8H9zM13 1h2v10h-2z" /></svg>
+          <svg width="20" height="9" viewBox="0 0 25 12" fill="none"><rect x="0" y="1" width="22" height="10" rx="2" stroke={TXT_900} strokeWidth="1" /><rect x="2" y="3" width="15" height="6" rx="1" fill={TXT_900} /></svg>
         </div>
       </div>
-      <div className="scr-profit-block">
-        <span className="scr-profit-label">ESG Tokens Earned</span>
-        <span className="scr-profit-amount">142.8 ESG</span>
-        <div className="scr-profit-row">
-          <span className="scr-profit-badge scr-profit-badge--up">+23.6%</span>
-          <span className="scr-profit-sub">Saved 4.2 kWh this month</span>
-        </div>
+
+      {/* AppHeader */}
+      <div style={{ padding: '14px 16px 8px' }}>
+        <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0, letterSpacing: '-0.01em' }}>Carbonbelt</h1>
+        <p style={{ fontSize: 10, color: TXT_500, margin: '2px 0 0' }}>Your AI&apos;s footprint, today.</p>
       </div>
-      {/* carbon savings chart */}
-      <div className="scr-chart">
-        <svg viewBox="0 0 240 60" fill="none" className="scr-chart-svg">
-          <defs>
-            <linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10B981" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d="M0 50 L20 46 L40 44 L60 40 L80 35 L100 30 L120 26 L140 20 L160 17 L180 14 L200 10 L220 7 L240 5" stroke="#10B981" strokeWidth="2" fill="none" />
-          <path d="M0 50 L20 46 L40 44 L60 40 L80 35 L100 30 L120 26 L140 20 L160 17 L180 14 L200 10 L220 7 L240 5 L240 60 L0 60Z" fill="url(#cg2)" />
-        </svg>
-        <div className="scr-chart-labels">
-          <span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span>
-        </div>
+
+      <div style={{ padding: '4px 14px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {/* EmissionsHero */}
+        <section style={{ position: 'relative', overflow: 'hidden', borderRadius: 18, padding: 14, background: 'linear-gradient(135deg,#111827,#1f2937 50%,#064e3b)', color: '#fff', boxShadow: '0 6px 20px -6px rgba(0,0,0,.3)' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(110,231,183,.9)', margin: 0 }}>
+                Today
+              </p>
+              <p style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.02em', margin: '4px 0 0' }}>4.32 g</p>
+              <p style={{ fontSize: 9, color: '#d1d5db', margin: '1px 0 0' }}>CO₂eq emitted from your AI today</p>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 10, background: 'rgba(16,185,129,.2)', color: EMERALD_200, padding: '3px 8px', borderRadius: 99, fontSize: 9, fontWeight: 500 }}>
+                <svg viewBox="0 0 16 16" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3v10" /><path d="M4 9l4 4 4-4" /></svg>
+                18.2 g saved vs cloud
+              </span>
+            </div>
+            <HeroSpark />
+          </div>
+        </section>
+
+        {/* StatStrip */}
+        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
+          <Pill label="Points" value="1,247" color={EMERALD_600} />
+          <Pill label="Saved" value="2.4kg" color={SKY_600} />
+          <Pill label="Calls" value="128" color={TXT_700} />
+        </section>
+
+        {/* TrendChart */}
+        <section style={{ ...cardStyle, padding: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
+            <h2 style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: TXT_500, margin: 0 }}>Last 14 days</h2>
+            <div style={{ display: 'flex', gap: 8, fontSize: 8, color: TXT_500 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 6, height: 6, background: '#9ca3af', borderRadius: 1 }} /> Cloud</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 6, height: 6, background: EMERALD_500, borderRadius: 1 }} /> Local</span>
+            </div>
+          </div>
+          <TrendBars />
+        </section>
+
+        {/* ProviderBreakdown */}
+        <section style={{ ...cardStyle, padding: 12 }}>
+          <h2 style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: TXT_500, margin: '0 0 8px' }}>By provider</h2>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            <ProviderRow kind="cloud" name="anthropic" count={48} g="1.82 g" pct={100} />
+            <ProviderRow kind="cloud" name="openai" count={31} g="1.14 g" pct={62} />
+            <ProviderRow kind="local" name="ollama" count={49} g="0.41 g" pct={22} />
+          </ul>
+        </section>
       </div>
-      {/* carbon budget bar */}
-      <div className="scr-budget-wrap">
-        <div className="scr-budget-row">
-          <span className="scr-budget-label">Monthly Carbon Budget</span>
-          <span className="scr-budget-value">62% remaining</span>
-        </div>
-        <div className="scr-budget-track">
-          <div className="scr-budget-fill" style={{ width: '38%' }} />
-        </div>
-      </div>
-      {/* agent usage list */}
-      <div className="scr-holdings">
+
+      {/* BottomNav */}
+      <nav style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(255,255,255,.92)', backdropFilter: 'blur(8px)', borderTop: '1px solid #f3f4f6', display: 'flex' }}>
         {[
-          { ticker: 'GPT-4o', name: 'OpenAI inference', pct: '−1.2 kWh', val: '38.4 ESG' },
-          { ticker: 'Claude', name: 'Anthropic inference', pct: '−0.8 kWh', val: '25.1 ESG' },
-          { ticker: 'Llama3', name: 'Local sLLM (saved)', pct: '+2.4 kWh saved', val: '79.3 ESG' },
-        ].map((s) => (
-          <div key={s.ticker} className="scr-holding">
-            <div className="scr-holding-left">
-              <div className="scr-holding-icon">{s.ticker[0]}</div>
-              <div>
-                <p className="scr-holding-ticker">{s.ticker}</p>
-                <p className="scr-holding-name">{s.name}</p>
-              </div>
-            </div>
-            <div className="scr-holding-right">
-              <p className="scr-holding-val">{s.val}</p>
-              <p className="scr-holding-pct">{s.pct}</p>
-            </div>
+          { label: 'Dashboard', active: true, path: <><path d="M3 13l9-9 9 9" /><path d="M5 11.5V21h5v-7h4v7h5v-9.5" /></> },
+          { label: 'Claim', active: false, path: <path d="M12 2l2.39 4.84 5.34.78-3.86 3.77.91 5.31L12 14.27l-4.78 2.43.91-5.31L4.27 7.62l5.34-.78L12 2z" /> },
+          { label: 'My', active: false, path: <><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0 1 16 0v1" /></> },
+        ].map((t) => (
+          <div key={t.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, padding: '8px 0 10px', color: t.active ? EMERALD_600 : TXT_400 }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={t.active ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round">
+              {t.path}
+            </svg>
+            <span style={{ fontSize: 8, fontWeight: t.active ? 700 : 500, letterSpacing: '0.02em' }}>{t.label}</span>
           </div>
         ))}
-      </div>
-      {/* bottom nav */}
-      <div className="scr-tab-bar">
-        <div className="scr-tab scr-tab--active">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
-          <span>Home</span>
-        </div>
-        <div className="scr-tab">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" opacity=".35"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" /></svg>
-          <span>Claim</span>
-        </div>
-        <div className="scr-tab">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" opacity=".35"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" /></svg>
-          <span>Alerts</span>
-        </div>
-        <div className="scr-tab">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" opacity=".35"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
-          <span>Profile</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ══ SCREEN 2: Proof-of-Savings Detail ══ */
-function ScreenPoS() {
-  return (
-    <div className="scr scr--light">
-      <StatusBar light />
-      <div className="scr-nav scr-nav--light">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-        <span className="scr-nav-title" style={{ color: '#111' }}>Llama3 — Savings Detail</span>
-        <div style={{ width: 20 }} />
-      </div>
-      <div className="scr-detail-top">
-        <div className="scr-detail-ticker-row">
-          <div className="scr-holding-icon">🦙</div>
-          <div>
-            <p className="scr-detail-ticker">Llama 3.2 (3B)</p>
-            <p className="scr-detail-name">Local sLLM — on-device</p>
-          </div>
-        </div>
-        <p className="scr-detail-price">2.41 kWh saved</p>
-        <p className="scr-detail-change">+79.3 ESG this cycle</p>
-      </div>
-      {/* PoS card */}
-      <div className="scr-lock-card">
-        <div className="scr-lock-header">
-          <div className="scr-lock-indicator" />
-          <span className="scr-lock-title">Proof-of-Savings Active</span>
-        </div>
-        <div className="scr-lock-rules">
-          <div className="scr-lock-rule">
-            <span className="scr-lock-rule-label">Monthly quota</span>
-            <span className="scr-lock-rule-value">6.0 kWh</span>
-          </div>
-          <div className="scr-lock-rule">
-            <span className="scr-lock-rule-label">Used so far</span>
-            <span className="scr-lock-rule-value scr-lock-rule-value--green">3.59 kWh</span>
-          </div>
-          <div className="scr-lock-rule">
-            <span className="scr-lock-rule-label">Days remaining</span>
-            <span className="scr-lock-rule-value">11 days</span>
-          </div>
-        </div>
-        <div className="scr-lock-progress">
-          <div className="scr-lock-progress-bar" style={{ width: '59.8%' }} />
-        </div>
-        <p className="scr-lock-progress-text">Budget used 59.8%</p>
-      </div>
-      {/* claim button */}
-      <div className="scr-btn-group">
-        <button className="scr-btn scr-btn--buy">Verify with World ID</button>
-        <button className="scr-btn scr-btn--sell-disabled" disabled>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-          Claim locked
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ══ SCREEN 3: SDK Integration ══ */
-function ScreenSDK() {
-  return (
-    <div className="scr scr--light">
-      <StatusBar light />
-      <div className="scr-nav scr-nav--light">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-        <span className="scr-nav-title" style={{ color: '#111' }}>SDK Setup</span>
-        <div style={{ width: 20 }} />
-      </div>
-      <div className="scr-auto-content">
-        <div className="scr-auto-toggle-row">
-          <span className="scr-auto-label">Background Daemon</span>
-          <div className="scr-toggle scr-toggle--on"><div className="scr-toggle-dot" /></div>
-        </div>
-
-        <div className="scr-auto-card">
-          <p className="scr-auto-card-label">Hardware TDP Profile</p>
-          <p className="scr-auto-card-amount">Apple M3 Max</p>
-        </div>
-
-        <div className="scr-auto-card">
-          <p className="scr-auto-card-label">Grid Carbon Intensity</p>
-          <p className="scr-auto-card-value">KR · 415 gCO₂/kWh</p>
-        </div>
-
-        <div className="scr-auto-alloc">
-          <p className="scr-auto-card-label">Energy Sources Tracked</p>
-          <div className="scr-auto-alloc-bar">
-            <div className="scr-ab scr-ab--1" style={{ width: '55%' }} />
-            <div className="scr-ab scr-ab--2" style={{ width: '30%' }} />
-            <div className="scr-ab scr-ab--3" style={{ width: '15%' }} />
-          </div>
-          <div className="scr-auto-alloc-list">
-            <div className="scr-alloc-item"><span className="scr-alloc-dot scr-alloc-dot--1" /><span>CPU/NPU load</span><span className="scr-alloc-pct">55%</span></div>
-            <div className="scr-alloc-item"><span className="scr-alloc-dot scr-alloc-dot--2" /><span>GPU inference</span><span className="scr-alloc-pct">30%</span></div>
-            <div className="scr-alloc-item"><span className="scr-alloc-dot scr-alloc-dot--3" /><span>Network I/O</span><span className="scr-alloc-pct">15%</span></div>
-          </div>
-        </div>
-
-        <div className="scr-auto-next">
-          Next monthly settlement: <strong>May 1, 2026</strong>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ══ SCREEN 4: Efficiency Report ══ */
-function ScreenReport() {
-  return (
-    <div className="scr scr--light">
-      <StatusBar light />
-      <div className="scr-nav scr-nav--light">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-        <span className="scr-nav-title" style={{ color: '#111' }}>Efficiency Report</span>
-        <div style={{ width: 20 }} />
-      </div>
-      <div className="scr-report">
-        <div className="scr-report-card">
-          <p className="scr-report-label">Bot Farm Risk Score</p>
-          <p className="scr-report-big scr-report-big--green">0 / 100</p>
-          <p className="scr-report-sub">No Sybil activity detected this cycle 🛡️</p>
-        </div>
-        <div className="scr-report-card">
-          <p className="scr-report-label">Wasted inferences (macro abuse)</p>
-          <p className="scr-report-big scr-report-big--green">0</p>
-          <p className="scr-report-sub">Zero negative-ROI runs in the last 30 days</p>
-        </div>
-        <div className="scr-report-card">
-          <p className="scr-report-label">Annualized savings yield</p>
-          <p className="scr-report-big scr-report-big--green">+21.4%</p>
-        </div>
-        <div className="scr-report-streak">
-          <p className="scr-report-streak-label">Monthly claims streak</p>
-          <div className="scr-streak-dots">
-            {[1, 2, 3, 4, 5].map((d) => (
-              <div key={d} className="scr-streak-dot scr-streak-dot--done" />
-            ))}
-            <div className="scr-streak-dot" />
-          </div>
-          <p className="scr-report-sub">5 consecutive months claimed ✅</p>
-        </div>
-      </div>
+      </nav>
     </div>
   );
 }
@@ -308,9 +260,6 @@ function AnimNum({ value, suffix = '' }) {
 ════════════════════════════════════════ */
 export default function App() {
   const [scrolled, setScrolled] = useState(false);
-  const [email, setEmail] = useState('');
-  const [done, setDone] = useState(false);
-  const [toast, setToast] = useState(false);
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 60);
@@ -319,28 +268,8 @@ export default function App() {
   }, []);
   useReveal();
 
-  const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  const submit = (e) => {
-    e.preventDefault();
-    if (email.trim()) {
-      setDone(true);
-      setEmail('');
-      setToast(true);
-      setTimeout(() => setToast(false), 4000);
-    }
-  };
-
   return (
     <>
-      {/* TOAST */}
-      <div className={`toast${toast ? ' toast--show' : ''}`}>
-        <span className="toast-icon">🌱</span>
-        <div>
-          <p className="toast-title">See you at Stage 1!</p>
-          <p className="toast-sub">Your early-access spot is secured.</p>
-        </div>
-      </div>
-
       {/* NAV */}
       <nav className={`topbar${scrolled ? ' topbar--solid' : ''}`}>
         <div className="topbar-inner">
@@ -350,7 +279,7 @@ export default function App() {
             </div>
             <span className="wordmark">Carbon Belt</span>
           </div>
-          <button className="topbar-btn" onClick={() => go('waitlist')}>Get Early Access</button>
+          <a className="topbar-btn" href="https://world.org/mini-app?app_id=app_cc6eda18eb39623ea75779b3c5b84935" target="_blank" rel="noopener noreferrer">Open in World App</a>
         </div>
       </nav>
 
@@ -358,22 +287,22 @@ export default function App() {
       <section className="hero">
         <div className="hero-grid">
           <div className="hero-text" data-reveal>
-            <p className="hero-eyebrow">Sustainable Web 2.5 AI Ecosystem</p>
+            <p className="hero-eyebrow">Worldcoin Mini App · Live now</p>
             <h1 className="hero-h1">
               Every AI prompt<br />has a carbon cost.<br />
-              Now it <em>pays you back.</em>
+              Run lean, <em>earn points back.</em>
             </h1>
             <p className="hero-desc">
-              Carbon Belt measures the real energy your AI agent consumes,<br />
-              rewards you for running it efficiently, and mints ESG tokens<br />
-              only when you actually save — not just when you run.
+              Carbonbelt estimates the carbon footprint of every LLM call you<br />
+              make — Anthropic, Google, OpenAI, Ollama, and more. Route to a<br />
+              local model and you bank points. Claim them on-chain later.
             </p>
-            <button className="hero-cta" onClick={() => go('waitlist')}>
-              Get Early Access
+            <a className="hero-cta" href="https://world.org/mini-app?app_id=app_cc6eda18eb39623ea75779b3c5b84935" target="_blank" rel="noopener noreferrer">
+              Open in World App
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
-            </button>
+            </a>
             <p className="hero-benefit">
-              🌱 Early adopters receive a 2× ESG token multiplier at launch
+              🌱 Earn points now. Claim on-chain when redemption opens.
             </p>
           </div>
           <div className="hero-phone-group" data-reveal>
@@ -414,9 +343,9 @@ export default function App() {
       <section className="numbers">
         <div className="numbers-inner">
           {[
-            { v: '62', s: '%', l: 'of global AI compute is wasted\non redundant or abusive inference' },
-            { v: '4.1', s: '×', l: 'more carbon emitted by cloud LLM\nvs. an equivalent local sLLM' },
-            { v: '2.6', s: 'B', l: 'USD projected DePIN energy market\nby 2028 (Messari, 2025)' },
+            { v: '6', s: '+', l: 'providers tracked out of the box —\nAnthropic, Google, OpenAI, Ollama, vLLM, LM Studio' },
+            { v: '1', s: '', l: 'human, one account.\nWorld ID enforces it at sign-in.' },
+            { v: '0', s: '', l: 'extra hardware required.\nIt\'s just an OpenClaw plugin.' },
           ].map((n, i) => (
             <div key={i} className="num-block" data-reveal>
               <p className="num-val"><AnimNum value={n.v} suffix={n.s} /></p>
@@ -431,14 +360,14 @@ export default function App() {
         <div className="dark-inner" data-reveal>
           <p className="dark-tag">Problem</p>
           <h2 className="dark-h2">
-            The AI boom is burning the planet —<br /><em>and no one is accountable.</em>
+            Every prompt has a footprint —<br /><em>and nobody is keeping score.</em>
           </h2>
           <div className="dark-list">
             {[
-              'Every ChatGPT query consumes ~10× more energy than a Google search.',
-              'Bot farms run millions of agent loops 24/7 — all carbon, zero value.',
-              'ESG reporting in tech is still a PR exercise, not a measurable standard.',
-              'There is no financial incentive to run AI efficiently. Until now.',
+              'A single LLM request can use orders of magnitude more energy than a web search.',
+              'Local models run on hardware you already own. The watts are already paid for.',
+              'Most "green AI" claims are marketing — there\'s no per-call accounting attached.',
+              'No one rewards you for picking the leaner model. Until now.',
             ].map((t, i) => (
               <div key={i} className="dark-list-item">{t}</div>
             ))}
@@ -449,40 +378,40 @@ export default function App() {
       {/* ══ PROOF-OF-SAVINGS HIGHLIGHT ══ */}
       <section className="held-section">
         <div className="held-inner">
-          <p className="held-tag" data-reveal>Proof-of-Savings</p>
+          <p className="held-tag" data-reveal>How points work</p>
           <h2 className="held-h2" data-reveal>
-            What if your sLLM ran lean<br />for just one month?
+            Cloud-only earns nothing.<br />Local model earns points.
           </h2>
           <div className="held-grid">
             {[
               {
                 ticker: 'GPT-4o',
-                name: 'Cloud LLM — heavy',
-                from: '6.0 kWh quota',
-                to: '6.8 kWh used',
-                pct: '−0 ESG',
-                path: 'M0,5 L15,8 L30,12 L50,16 L70,22 L90,26 L100,28',
+                name: 'Cloud-only',
+                from: '100 calls',
+                to: '0 points',
+                pct: '0 pts',
+                path: 'M0,15 L20,15 L40,15 L60,15 L80,15 L100,15',
                 negative: true,
               },
               {
-                ticker: 'Llama3',
-                name: 'On-device sLLM',
-                from: '6.0 kWh quota',
-                to: '3.6 kWh used',
-                pct: '+79 ESG',
+                ticker: 'Llama 3',
+                name: 'Local on your laptop',
+                from: '100 calls',
+                to: '+ points each',
+                pct: '+pts',
                 path: 'M0,28 L20,22 L40,18 L60,14 L80,9 L100,5',
                 negative: false,
               },
               {
                 ticker: 'Mixed',
-                name: 'Hybrid routing',
-                from: '6.0 kWh quota',
-                to: '4.1 kWh used',
-                pct: '+63 ESG',
+                name: 'Cloud + local routing',
+                from: '100 calls',
+                to: 'partial credit',
+                pct: '+pts',
                 path: 'M0,28 L25,24 L50,20 L70,15 L85,10 L100,7',
                 negative: false,
               },
-            ].map((s, i) => (
+            ].map((s) => (
               <div key={s.ticker} className="held-card" data-reveal>
                 <div className="held-card-top">
                   <span className="held-ticker">{s.ticker}</span>
@@ -500,12 +429,12 @@ export default function App() {
                   <svg width="20" height="10" viewBox="0 0 20 10"><path d="M0 5h16M13 1l4 4-4 4" stroke="#888" strokeWidth="1.5" fill="none" /></svg>
                   <span>{s.to}</span>
                 </div>
-                <p className="held-period">April 2026 settlement cycle</p>
+                <p className="held-period">Points are off-chain today</p>
               </div>
             ))}
           </div>
           <p className="held-footnote" data-reveal>
-            Running efficiently is the strategy. <strong>Proof-of-Savings ensures only genuine savers earn.</strong>
+            Carbon estimated per call from token counts (EcoLogits methodology). <strong>Points have no monetary value yet — on-chain claim may open later.</strong>
           </p>
         </div>
       </section>
@@ -522,32 +451,27 @@ export default function App() {
             <div className="bento-card bento-card--small" data-reveal>
               <div className="bento-copy">
                 <span className="feat-num">01</span>
-                <h3 className="feat-title">Carbon Budget Tracking</h3>
+                <h3 className="feat-title">Every provider, one hook</h3>
                 <p className="feat-desc">
-                  Your monthly kWh quota is set on-chain. The SDK measures every inference tick — real hardware, real watts.
+                  Anthropic, Google, OpenAI, Ollama, vLLM, LM Studio — Carbonbelt picks up every LLM call OpenClaw makes. No per-provider integration.
                 </p>
               </div>
               <div className="bento-snippet">
-                <div className="scr-auto-card">
-                  <div className="scr-auto-row">
-                    <div className="scr-auto-icon" style={{ background: 'linear-gradient(135deg,#10B981,#059669)', border: '1px solid #047857' }}>🌍</div>
-                    <div style={{ flex: 1 }}>
-                      <p className="scr-auto-name">April Budget</p>
-                      <p className="scr-auto-info">6.0 kWh · Resets May 1</p>
+                <div className="scr-asset-list">
+                  {[
+                    { name: 'Anthropic', desc: 'claude-sonnet-4-5', emoji: 'A', g: 'linear-gradient(135deg,#d97706,#b45309)' },
+                    { name: 'OpenAI', desc: 'gpt-4o', emoji: 'O', g: 'linear-gradient(135deg,#10B981,#059669)' },
+                    { name: 'Ollama', desc: 'llama3.1:8b · local', emoji: '🦙', g: 'linear-gradient(135deg,#7c3aed,#a78bfa)' },
+                  ].map((p) => (
+                    <div key={p.name} className="scr-asset-item">
+                      <div className="scr-asset-icon" style={{ background: p.g }}>{p.emoji}</div>
+                      <div className="scr-asset-info">
+                        <p className="scr-asset-name">{p.name}</p>
+                        <p className="scr-asset-desc">{p.desc}</p>
+                      </div>
+                      <p className="scr-asset-price">tracked</p>
                     </div>
-                    <div className="scr-toggle scr-toggle--on">
-                      <div className="scr-toggle-knob" />
-                    </div>
-                  </div>
-                  <div className="scr-auto-schedule">
-                    <div className="sch-step sch-step--done" />
-                    <div className="sch-line sch-line--done" />
-                    <div className="sch-step sch-step--done" />
-                    <div className="sch-line sch-line--done" />
-                    <div className="sch-step sch-step--active" />
-                    <div className="sch-line" />
-                    <div className="sch-step" />
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -555,9 +479,9 @@ export default function App() {
             <div className="bento-card bento-card--small" data-reveal>
               <div className="bento-copy">
                 <span className="feat-num">02</span>
-                <h3 className="feat-title">World ID Sybil Guard</h3>
+                <h3 className="feat-title">One human, one account</h3>
                 <p className="feat-desc">
-                  One iris scan. One wallet. One quota. Bot farms earn nothing — their budget drains first.
+                  Sign in with World ID. Proof-of-personhood means bot farms can&apos;t multiply accounts to game points.
                 </p>
               </div>
               <div className="bento-snippet">
@@ -569,7 +493,7 @@ export default function App() {
                     <div className="lock-status-fill" style={{ width: '100%' }}></div>
                   </div>
                   <button className="scr-btn" disabled style={{ width: '100%', background: '#1a1a1a', border: '1px solid #333', color: '#666', borderRadius: '12px', padding: '12px' }}>
-                    Human verified — 1 account only
+                    Verified human · 1 account
                   </button>
                 </div>
               </div>
@@ -580,35 +504,17 @@ export default function App() {
             <div className="bento-card bento-card--small" data-reveal>
               <div className="bento-copy">
                 <span className="feat-num">03</span>
-                <h3 className="feat-title">Zero-Interference SDK</h3>
+                <h3 className="feat-title">One-line plugin install</h3>
                 <p className="feat-desc">
-                  One import. No runtime wrapping. The daemon sniffs CPU/GPU peaks in a fully isolated background thread.
+                  Already running OpenClaw? Add Carbonbelt with a single npm command and paste your activation code. That&apos;s the whole setup.
                 </p>
               </div>
               <div className="bento-snippet">
-                <div className="scr-asset-list">
-                  <div className="scr-asset-item">
-                    <div className="scr-asset-icon" style={{ background: 'linear-gradient(135deg,#1e3a5f,#2563eb)' }}>⚡</div>
-                    <div className="scr-asset-info">
-                      <p className="scr-asset-name">CPU Peak Window</p>
-                      <p className="scr-asset-desc">Inference daemon</p>
-                    </div>
-                    <div className="scr-asset-chart">
-                      <svg width="40" height="20" viewBox="0 0 40 20"><path d="M0 15 Q10 5, 20 10 T40 2" stroke="#10B981" fill="none" strokeWidth="2" strokeLinecap="round" /></svg>
-                    </div>
-                    <p className="scr-asset-price">84% util</p>
-                  </div>
-                  <div className="scr-asset-item">
-                    <div className="scr-asset-icon" style={{ background: 'linear-gradient(135deg,#7c3aed,#a78bfa)' }}>🧠</div>
-                    <div className="scr-asset-info">
-                      <p className="scr-asset-name">GPU Inference</p>
-                      <p className="scr-asset-desc">NPU fallback active</p>
-                    </div>
-                    <div className="scr-asset-chart">
-                      <svg width="40" height="20" viewBox="0 0 40 20"><path d="M0 10 Q10 18, 20 8 T40 4" stroke="#10B981" fill="none" strokeWidth="2" strokeLinecap="round" /></svg>
-                    </div>
-                    <p className="scr-asset-price">61% util</p>
-                  </div>
+                <div className="scr-auto-card" style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
+                  <p style={{ color: '#9ca3af', fontSize: '.7rem', margin: 0, marginBottom: 6 }}>$ install</p>
+                  <p style={{ color: '#10B981', fontSize: '.78rem', margin: 0, lineHeight: 1.5 }}>openclaw plugins install<br />&nbsp;&nbsp;carbonbelt-openclaw</p>
+                  <p style={{ color: '#9ca3af', fontSize: '.7rem', margin: 0, marginTop: 12, marginBottom: 6 }}>$ activate</p>
+                  <p style={{ color: '#10B981', fontSize: '.78rem', margin: 0, lineHeight: 1.5 }}>openclaw config set …<br />&nbsp;&nbsp;carbonbeltCode CB-XXXX-XXXX</p>
                 </div>
               </div>
             </div>
@@ -616,17 +522,17 @@ export default function App() {
             <div className="bento-card bento-card--small" data-reveal>
               <div className="bento-copy">
                 <span className="feat-num">04</span>
-                <h3 className="feat-title">On-Chain ESG Minting</h3>
+                <h3 className="feat-title">Earn now, claim later</h3>
                 <p className="feat-desc">
-                  Hit Claim — your off-chain proof is verified and ESG tokens mint on World Chain in a single transaction.
+                  Points are off-chain today and have no monetary value. When on-chain redemption opens, your accumulated points become claimable on World Chain.
                 </p>
               </div>
               <div className="bento-snippet">
                 <div className="scr-noti-card">
-                  <div className="scr-noti-icon">🏅</div>
+                  <div className="scr-noti-icon">⏳</div>
                   <div className="scr-noti-content">
-                    <p className="scr-noti-title">Tokens Minted!</p>
-                    <p className="scr-noti-desc">79.3 ESG claimed on World Chain · TxHash 0x4a2f…</p>
+                    <p className="scr-noti-title">On-chain claim — Soon</p>
+                    <p className="scr-noti-desc">Your points keep accruing. We&apos;ll announce when redemption goes live.</p>
                   </div>
                 </div>
               </div>
@@ -641,12 +547,12 @@ export default function App() {
         <div className="dark-inner" data-reveal>
           <p className="dark-tag">Different</p>
           <h2 className="dark-h2">
-            Don't just run more AI.<br /><em>Run it smarter.</em>
+            Don't just run more AI.<br /><em>Run it leaner.</em>
           </h2>
           <p className="dark-sub">
-            Most Web3 projects reward usage volume — the more you run, the more you earn.<br />
-            Carbon Belt flips that model entirely. The less energy you burn per inference,<br />
-            the higher your Proof-of-Savings score, and the more ESG tokens you mint.
+            Most reward systems pay you for volume — the more you run, the more you earn.<br />
+            Carbonbelt does the opposite. The more you route to a local model,<br />
+            the more points you bank. Idle inference earns nothing.
           </p>
         </div>
       </section>
@@ -657,10 +563,10 @@ export default function App() {
           <h2 className="target-h2" data-reveal>Built for you if…</h2>
           <div className="target-list">
             {[
-              'You run AI agents daily and want every compute cycle to count toward real rewards.',
-              'You\'re a developer integrating LLMs and want to meet ESG compliance without code overhead.',
-              'You believe green AI infrastructure is the next DePIN frontier — and want in early.',
-              'You\'re tired of fake "carbon offset" tokens that aren\'t backed by measurable physics.',
+              'You use OpenClaw daily and want every prompt to count toward something.',
+              'You already run a local LLM (Ollama, LM Studio, vLLM, llama.cpp) and want credit for it.',
+              'You\'re a developer who wants per-call carbon visibility without writing wrappers.',
+              'You\'re tired of carbon offset tokens that aren\'t tied to anything measurable.',
             ].map((t, i) => (
               <div key={i} className="target-row" data-reveal>
                 <span className="target-idx">{'0' + (i + 1)}</span>
@@ -671,28 +577,26 @@ export default function App() {
         </div>
       </section>
 
-      {/* ══ WAITLIST ══ */}
+      {/* ══ CTA ══ */}
       <section className="waitlist" id="waitlist">
         <div className="wl-inner" data-reveal>
           <h2 className="wl-h2">
-            Run lean.<br />Earn green.
+            Run lean.<br />Earn points.
           </h2>
           <p className="wl-sub">
-            Join the waitlist and be among the first to stake your AI agent's<br />
-            energy efficiency into on-chain ESG rewards.
+            Open Carbonbelt inside World App, scan the activation code into<br />
+            OpenClaw, and the dashboard fills in with your first inferences.
           </p>
-          <div className="wl-benefit">
-            🌱 Early users receive a <strong>2× multiplier</strong> on their first claim cycle!
-          </div>
-          {done ? (
-            <div className="wl-done">You're on the list. We'll notify you the moment we go live.</div>
-          ) : (
-            <form className="wl-form" onSubmit={submit}>
-              <input type="email" className="wl-input" placeholder="Enter your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <button type="submit" className="wl-btn">Get Early Access</button>
-            </form>
-          )}
-          <p className="wl-note">No spam. Early access notification only.</p>
+          <a className="wl-btn" href="https://world.org/mini-app?app_id=app_cc6eda18eb39623ea75779b3c5b84935" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, justifyContent: 'center', textDecoration: 'none' }}>
+            Open in World App
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+          </a>
+          <p className="wl-note">
+            Don&apos;t have World App?{' '}
+            <a href="https://world.org/download-app" target="_blank" rel="noopener noreferrer" style={{ color: '#10B981', textDecoration: 'underline' }}>
+              Download it →
+            </a>
+          </p>
         </div>
       </section>
 
