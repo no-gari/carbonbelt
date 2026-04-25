@@ -101,21 +101,6 @@ function TrendBars() {
   );
 }
 
-function HeroSpark() {
-  const v = [3.1, 4.2, 2.8, 5.4, 4.1, 6.3, 4.32];
-  const w = 80, h = 56;
-  const max = Math.max(...v);
-  const step = w / (v.length - 1);
-  const pts = v.map((y, i) => `${(i * step).toFixed(2)},${(h - (y / max) * h).toFixed(2)}`).join(' ');
-  const last = v.length - 1;
-  return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ flexShrink: 0, opacity: 0.9 }}>
-      <polyline points={pts} fill="none" stroke={EM_300} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={(last * step).toFixed(2)} cy={(h - (v[last] / max) * h).toFixed(2)} r={2.5} fill={EM_200} />
-    </svg>
-  );
-}
-
 // Logical iPhone width / target screen height in the mockup. Scale fits 288px.
 const SCREEN_W = 390;
 const SCREEN_H = 780;
@@ -147,20 +132,15 @@ function ScreenDashboard() {
         <div style={{ padding: '4px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* EmissionsHero */}
           <section style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, padding: 24, background: 'linear-gradient(135deg,#111827,#1f2937 50%,#064e3b)', color: '#fff', boxShadow: '0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.1)' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'rgba(110,231,183,.9)', margin: 0 }}>
-                  Today
-                </p>
-                <p style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.02em', margin: '6px 0 0', lineHeight: 1 }}>4.32 g</p>
-                <p style={{ fontSize: 11, color: TXT_300, margin: '2px 0 0' }}>CO₂eq emitted from your AI today</p>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 16, background: 'rgba(16,185,129,.2)', color: EM_200, padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 500 }}>
-                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3v10" /><path d="M4 9l4 4 4-4" /></svg>
-                  18.2 g saved vs cloud
-                </span>
-              </div>
-              <HeroSpark />
-            </div>
+            <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'rgba(110,231,183,.9)', margin: 0 }}>
+              Today
+            </p>
+            <p style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.02em', margin: '6px 0 0', lineHeight: 1 }}>4.32 g</p>
+            <p style={{ fontSize: 11, color: TXT_300, margin: '2px 0 0' }}>CO₂eq emitted from your AI today</p>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 16, background: 'rgba(16,185,129,.2)', color: EM_200, padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 500 }}>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3v10" /><path d="M4 9l4 4 4-4" /></svg>
+              18.2 g saved vs cloud
+            </span>
           </section>
 
           {/* StatStrip */}
