@@ -250,10 +250,8 @@ export default function App() {
       <nav className={`topbar${scrolled ? ' topbar--solid' : ''}`}>
         <div className="topbar-inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: 22, height: 22, borderRadius: 6, background: 'linear-gradient(135deg,#10B981,#059669)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M17 8C8 10 5.9 16.17 3.82 19.09L5.71 21l1-2.3A4.49 4.49 0 008 19c8 0 10-8 10-8s-1 2-8 2 2-6 2-6" /></svg>
-            </div>
-            <span className="wordmark">Carbon Belt</span>
+            <img src="/favicon.svg" alt="" width={22} height={22} style={{ display: 'block', borderRadius: 6 }} />
+            <span className="wordmark">Carbonbelt</span>
           </div>
           <a className="topbar-btn" href="https://world.org/mini-app?app_id=app_cc6eda18eb39623ea75779b3c5b84935" target="_blank" rel="noopener noreferrer">Open in World App</a>
         </div>
@@ -579,12 +577,10 @@ export default function App() {
       <footer className="footer">
         <div className="footer-in">
           <span className="footer-logo" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <div style={{ width: 16, height: 16, borderRadius: 4, background: 'linear-gradient(135deg,#10B981,#059669)', opacity: 0.9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="9" height="9" viewBox="0 0 24 24" fill="#fff"><path d="M17 8C8 10 5.9 16.17 3.82 19.09L5.71 21l1-2.3A4.49 4.49 0 008 19c8 0 10-8 10-8s-1 2-8 2 2-6 2-6" /></svg>
-            </div>
-            Carbon Belt
+            <img src="/favicon.svg" alt="" width={16} height={16} style={{ display: 'block', borderRadius: 4 }} />
+            Carbonbelt
           </span>
-          <span className="footer-copy">© 2026 Carbon Belt. Report by Jonghyeok Noh.</span>
+          <span className="footer-copy">© 2026 Carbonbelt. Report by Jonghyeok Noh.</span>
         </div>
       </footer>
     </>
